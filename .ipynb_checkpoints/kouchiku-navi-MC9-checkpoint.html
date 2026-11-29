@@ -1,0 +1,723 @@
+<title>ダブル構築ナビ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: 「構築する」タブ(軸→優劣→候補→追加を繰り返す作業台)と「仮想敵」タブ(環境メタのチーム登録)の2画面 */
+:root{
+  --bg:#f2f5f9; --surface:#ffffff; --surface-2:#e9eef5; --ink:#13202f; --muted:#566578; --line:#d6dde6;
+  --accent:#2b50d1; --accent-ink:#ffffff; --opp:#b8560b;
+  --good:#157a3b; --good-bg:#dcf2e4; --bad:#ad3320; --bad-bg:#fbe3dd; --mid:#7a5c00; --mid-bg:#faefc9;
+  --f-body:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
+  --f-num:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e141c; --surface:#161f2a; --surface-2:#1e2936; --ink:#e7edf4; --muted:#9aa8ba; --line:#2b3848;
+    --accent:#8fa9ff; --accent-ink:#0e141c; --opp:#f0a266;
+    --good:#62d28d; --good-bg:#16372a; --bad:#ff8d78; --bad-bg:#3d201b; --mid:#e8c45c; --mid-bg:#3a3115;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e141c; --surface:#161f2a; --surface-2:#1e2936; --ink:#e7edf4; --muted:#9aa8ba; --line:#2b3848;
+  --accent:#8fa9ff; --accent-ink:#0e141c; --opp:#f0a266;
+  --good:#62d28d; --good-bg:#16372a; --bad:#ff8d78; --bad-bg:#3d201b; --mid:#e8c45c; --mid-bg:#3a3115;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--f-body); font-size:15px; line-height:1.6;
+  padding-block:24px 56px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+.page{max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:24px}
+h1{font-size:1.7rem; font-weight:900; margin:0; letter-spacing:.02em; text-wrap:balance}
+h2{font-size:1.15rem; font-weight:700; margin:0}
+h3{margin:0; font-size:1rem}
+p{margin:0}
+.lead{color:var(--muted); max-width:64ch}
+header{display:flex; flex-direction:column; gap:10px}
+button,select,input,textarea{font:inherit; color:inherit}
+.btn{background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:6px 12px; cursor:pointer; font-size:.88rem}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:700}
+.btn.sm{padding:2px 10px; font-size:.8rem}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.note{background:var(--mid-bg); color:var(--mid); border-radius:6px; padding:8px 12px; font-size:.88rem}
+.sub{font-size:.84rem; color:var(--muted)}
+.tabs{display:flex; gap:4px; overflow-x:auto; border-bottom:1px solid var(--line)}
+.tabs a{padding:8px 16px; text-decoration:none; color:var(--muted); white-space:nowrap; border-bottom:3px solid transparent; font-weight:500}
+.tabs a[aria-current=page]{color:var(--ink); border-bottom-color:var(--accent); font-weight:700}
+.view{display:none; flex-direction:column; gap:22px}
+.view.on{display:flex}
+section.blk{display:flex; flex-direction:column; gap:12px; min-width:0}
+section.blk>h2{display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 10px}
+section.blk>h2 small{font-weight:400; color:var(--muted); font-size:.8rem}
+
+.ty{display:inline-block; padding:0 7px; border-radius:4px; font-size:.72rem; font-weight:700; line-height:1.55; white-space:nowrap}
+.chips{display:inline-flex; gap:4px; flex-wrap:wrap}
+.pill{display:inline-block; border-radius:999px; padding:0 9px; font-size:.78rem; font-weight:700; white-space:nowrap}
+.pill.good{background:var(--good-bg); color:var(--good)}
+.pill.bad{background:var(--bad-bg); color:var(--bad)}
+.pill.mid{background:var(--mid-bg); color:var(--mid)}
+.pill.flat{background:var(--surface-2); color:var(--muted)}
+
+/* 入力カード */
+.slots{display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:10px}
+.slot,.mini{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:8px; min-width:0}
+.slot.empty{border-style:dashed}
+.slot-top{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.idx{font-size:.74rem; color:var(--muted); font-weight:700; white-space:nowrap; min-width:2.2em}
+.idx.ax{color:var(--accent)}
+input[type=text],input[type=number],select,textarea{background:var(--surface-2); border:1px solid transparent; border-radius:5px; padding:4px 8px; min-width:0; width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+.f-name{flex:1 1 130px; font-weight:700}
+.slot-grid{display:grid; grid-template-columns:1fr 1fr; gap:6px 8px}
+.slot-grid label{display:flex; flex-direction:column; gap:2px; font-size:.72rem; color:var(--muted); min-width:0}
+.spd{grid-column:1/-1; font-size:.8rem; color:var(--muted)}
+.spd b{font-family:var(--f-num); color:var(--ink); font-size:.95rem}
+.tags,.xts{display:flex; flex-wrap:wrap; gap:4px}
+.tag,.xt{border:1px solid var(--line); background:transparent; border-radius:999px; padding:1px 9px; font-size:.75rem; cursor:pointer; color:var(--muted)}
+.tag[aria-pressed=true],.xt[aria-pressed=true]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:700}
+details summary{font-size:.78rem; color:var(--muted); cursor:pointer}
+details[open]>summary{margin-bottom:6px}
+.mini{padding:8px; gap:6px}
+.mini .slot-top{gap:6px}
+.mini .f-name{font-size:.9rem}
+
+/* 仮想敵の登録 */
+.mteam{background:var(--surface); border:1px solid var(--line); border-top:3px solid var(--opp); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:10px; min-width:0}
+.mhead{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+.mhead input[type=text]{flex:1 1 180px; font-weight:700; font-size:1rem}
+.mhead label{display:flex; align-items:center; gap:6px; font-size:.82rem; color:var(--muted)}
+.mhead select{width:auto}
+.minis{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:8px}
+.stack{display:flex; flex-direction:column; gap:12px}
+textarea{font-family:var(--f-num); font-size:.78rem; min-height:140px}
+
+/* 構築の進行 */
+.steps{display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px}
+.step{border:1px solid var(--line); border-radius:6px; padding:6px 8px; background:var(--surface); min-width:0; display:flex; flex-direction:column; gap:2px; font-size:.84rem}
+.step.on{border-color:var(--accent); background:var(--surface-2)}
+.step small{color:var(--muted); font-size:.68rem}
+.step b{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.step.next{border-style:dashed; color:var(--muted)}
+
+/* 仮想敵との優劣 */
+.sum{display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center}
+.tcs{display:grid; grid-template-columns:repeat(auto-fill,minmax(420px,1fr)); gap:10px}
+.tc{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:8px; min-width:0}
+.tc.focus{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent)}
+.tch{display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center}
+.tch .nm{font-weight:700; font-size:1rem}
+.cells{display:grid; grid-template-columns:repeat(auto-fit,minmax(88px,1fr)); gap:6px}
+.cell{border-radius:6px; padding:5px 6px; text-align:center; display:flex; flex-direction:column; gap:0; min-width:0; background:var(--surface-2)}
+.cell .on{font-size:.76rem; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.cell b{font-size:1.2rem; line-height:1.25}
+.cell small{font-size:.68rem; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.c-both{background:var(--good-bg); color:var(--good)}
+.c-one{background:var(--good-bg); color:var(--good)}
+.c-one b{opacity:.8}
+.c-flat{color:var(--muted)}
+.c-half{background:var(--mid-bg); color:var(--mid)}
+.c-bad{background:var(--bad-bg); color:var(--bad)}
+.c-none{color:var(--muted)}
+.legend{display:flex; flex-wrap:wrap; gap:4px 16px; font-size:.8rem; color:var(--muted)}
+.holes{display:flex; flex-wrap:wrap; gap:6px}
+
+/* 候補 */
+.opts{display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; font-size:.84rem; color:var(--muted)}
+.opts label{display:flex; align-items:center; gap:6px}
+.opts select{width:auto}
+.cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:10px}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px; min-width:0}
+.card.top{border-color:var(--accent)}
+.card h3{display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center}
+.card .rk{font-family:var(--f-num); color:var(--muted); font-weight:700}
+.card.top .rk{color:var(--accent)}
+.facts{display:flex; flex-wrap:wrap; gap:4px 12px; font-size:.84rem; color:var(--muted)}
+.facts b{color:var(--ink); font-family:var(--f-num)}
+.card ul{margin:0; padding-left:1.1em; font-size:.84rem; color:var(--muted); display:flex; flex-direction:column; gap:2px}
+.card ul b{color:var(--ink)}
+.card .go{margin-top:auto; align-self:flex-start}
+.contrib{display:flex; flex-direction:column; gap:4px}
+.crow{display:grid; grid-template-columns:minmax(6em,10em) 1fr 4.5em; gap:8px; align-items:center; font-size:.86rem}
+.crow .bar{height:8px; background:var(--surface-2); border-radius:4px; overflow:hidden}
+.crow .bar span{display:block; height:100%; background:var(--accent)}
+.crow b{font-family:var(--f-num); text-align:right}
+.empty{background:var(--surface); border:1px dashed var(--line); border-radius:8px; padding:18px; color:var(--muted)}
+details.how{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:10px 14px; font-size:.88rem; color:var(--muted)}
+details.how summary{font-size:.95rem; color:var(--ink); font-weight:700}
+details.how ul{margin:8px 0 0; padding-left:1.2em; display:flex; flex-direction:column; gap:4px}
+@media (max-width:640px){ .steps{grid-template-columns:repeat(3,minmax(0,1fr))} .tcs{grid-template-columns:1fr} }
+@media (prefers-reduced-motion:no-preference){ .crow .bar span{transition:width .3s} }
+</style>
+
+<div class="page">
+  <header>
+    <h1>ダブル構築ナビ</h1>
+    <p class="lead">環境で見かけるチームを仮想敵として登録し、軸の1〜2体から6体まで、穴を埋めながら構築します。軸を決めると各チームとの優劣が出て、劣勢を埋める候補を提案します。</p>
+    <div class="note" id="sample-note" hidden>サンプルの仮想敵と軸を表示しています。仮想敵のチームは例なので、実際の環境に合わせて「仮想敵」タブで書き換えてください。</div>
+    <nav class="tabs" aria-label="画面の切り替え">
+      <a href="#build" data-v="build">構築する</a>
+      <a href="#meta" data-v="meta">仮想敵の登録</a>
+    </nav>
+  </header>
+
+  <div id="v-build" class="view">
+    <section class="blk">
+      <h2>1. 構築 <small id="build-count"></small></h2>
+      <div class="steps" id="steps"></div>
+      <div class="slots" id="build-slots"></div>
+      <div class="toolbar"><button type="button" class="btn sm" id="b-clear-build">構築をクリア</button></div>
+    </section>
+    <div id="analysis" class="stack"></div>
+    <details class="how">
+      <summary>評価の考え方</summary>
+      <ul>
+        <li>構築の1体と仮想敵の1体を比べて、<b>タイプ相性がよい</b>(自分の攻撃タイプの最大倍率と、相手から受ける最大倍率の差が1段階以上)か、<b>素早さで上を取れる</b>のどちらかを満たすと「有利」とみなします。両方なら◎、片方なら○、どちらもなければ△、タイプも不利で素早さも負けなら×です。</li>
+        <li>仮想敵チームごとに、相手6体それぞれへ有利な味方がいるかを見ます。有利を取れない相手が1体以下なら優勢、3体以下なら五分、4体以上なら劣勢です(相手の数が違うチームは割合で判断します)。ただし素早さだけで有利な場合は、そうした味方が2体以上いて初めて「穴が埋まった」とみなします(1体だけで全員の上を取れる高速ポケモンで、すべてが優勢になるのを防ぐためです。候補欄の設定で切り替えられます)。構築が5体以上なら、そのチーム相手に最も評価が高くなる4体を想定選出とします。</li>
+        <li>候補の提案は、候補を足したときの全仮想敵への評価の改善量に、重要度(★)の重みを掛けて合計します。さらに、構築内で同じタイプに弱い味方が重なることを避け、仮想敵が多用する攻撃タイプを受けられる候補を優遇します。</li>
+        <li>軸の候補は、全ポケモンの中から単体の評価が高い上位を組み合わせて、2体での評価を比べています。</li>
+        <li>素早さはレベル50で、最速・準速・無振・最遅、または実数値で計算します。構築側においかぜ役がいると味方の素早さを2倍に、トリックルーム役がいると素早さの有利不利を逆にします。仮想敵側の追い風やトリックルームは計算に入れていません。</li>
+        <li>技構成や持ち物は反映しません。仮想敵のチームは自分で入力した内容がすべてです。最終判断はご自身で。</li>
+      </ul>
+    </details>
+  </div>
+
+  <div id="v-meta" class="view">
+    <section class="blk">
+      <h2>仮想敵のチーム <small>環境でよく見かける構築を登録します。重要度が高いチームほど、候補の提案で重く見ます。</small></h2>
+      <div class="stack" id="meta-teams"></div>
+      <div class="toolbar"><button type="button" class="btn primary" id="b-add-team">チームを追加</button></div>
+    </section>
+    <section class="blk">
+      <h2>データの書き出しと読み込み <small>仮想敵と構築をJSONで保存し、別の端末に移せます。</small></h2>
+      <textarea id="io" aria-label="JSONデータ" spellcheck="false"></textarea>
+      <div class="toolbar"><button type="button" class="btn" id="b-export">書き出す</button><button type="button" class="btn" id="b-import">読み込む</button><span class="sub" id="io-msg"></span></div>
+    </section>
+  </div>
+</div>
+
+<datalist id="dex"></datalist>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+
+var TYPES=['ノーマル','ほのお','みず','でんき','くさ','こおり','かくとう','どく','じめん','ひこう','エスパー','むし','いわ','ゴースト','ドラゴン','あく','はがね','フェアリー'];
+var TC={ノーマル:['#86867a','#fff'],ほのお:['#d9582a','#fff'],みず:['#3a78d4','#fff'],でんき:['#e0b21a','#2a2200'],くさ:['#43a03a','#fff'],こおり:['#5bbfcc','#06262b'],かくとう:['#b2392e','#fff'],どく:['#964ab0','#fff'],じめん:['#b58c45','#fff'],ひこう:['#7488dc','#fff'],エスパー:['#dc4f88','#fff'],むし:['#85a01c','#fff'],いわ:['#a09255','#fff'],ゴースト:['#6a5a9a','#fff'],ドラゴン:['#5a3fd0','#fff'],あく:['#5a4a40','#fff'],はがね:['#678699','#fff'],フェアリー:['#d56cae','#fff']};
+var RAW={
+ノーマル:[[],['いわ','はがね'],['ゴースト']],
+ほのお:[['くさ','こおり','むし','はがね'],['ほのお','みず','いわ','ドラゴン'],[]],
+みず:[['ほのお','じめん','いわ'],['みず','くさ','ドラゴン'],[]],
+でんき:[['みず','ひこう'],['でんき','くさ','ドラゴン'],['じめん']],
+くさ:[['みず','じめん','いわ'],['ほのお','くさ','どく','ひこう','むし','ドラゴン','はがね'],[]],
+こおり:[['くさ','じめん','ひこう','ドラゴン'],['ほのお','みず','こおり','はがね'],[]],
+かくとう:[['ノーマル','こおり','いわ','あく','はがね'],['どく','ひこう','エスパー','むし','フェアリー'],['ゴースト']],
+どく:[['くさ','フェアリー'],['どく','じめん','いわ','ゴースト'],['はがね']],
+じめん:[['ほのお','でんき','どく','いわ','はがね'],['くさ','むし'],['ひこう']],
+ひこう:[['くさ','かくとう','むし'],['でんき','いわ','はがね'],[]],
+エスパー:[['かくとう','どく'],['エスパー','はがね'],['あく']],
+むし:[['くさ','エスパー','あく'],['ほのお','かくとう','どく','ひこう','ゴースト','はがね','フェアリー'],[]],
+いわ:[['ほのお','こおり','ひこう','むし'],['かくとう','じめん','はがね'],[]],
+ゴースト:[['エスパー','ゴースト'],['あく'],['ノーマル']],
+ドラゴン:[['ドラゴン'],['はがね'],['フェアリー']],
+あく:[['エスパー','ゴースト'],['かくとう','あく','フェアリー'],[]],
+はがね:[['こおり','いわ','フェアリー'],['ほのお','みず','でんき','はがね'],[]],
+フェアリー:[['かくとう','ドラゴン','あく'],['ほのお','どく','はがね'],[]]
+};
+var EFF={};
+TYPES.forEach(function(a){EFF[a]={};TYPES.forEach(function(d){EFF[a][d]=1});
+  RAW[a][0].forEach(function(d){EFF[a][d]=2});RAW[a][1].forEach(function(d){EFF[a][d]=0.5});RAW[a][2].forEach(function(d){EFF[a][d]=0});});
+
+/* 名前,タイプ,素早さ種族値,図鑑番号,メガ(1)かどうか,いかく持ち(1),ティア */
+var DB_RAW=[
+'フシギバナ,くさ/どく,80,3,0,0,RU','メガフシギバナ,くさ/どく,80,3,1,0,UU','リザードン,ほのお/ひこう,100,6,0,0,RU',
+'メガリザードンX,ほのお/ドラゴン,100,6,1,0,UUBL','メガリザードンY,ほのお/ひこう,100,6,1,0,UUBL','カメックス,みず,78,9,0,0,RU',
+'メガカメックス,みず,78,9,1,0,Uber','スピアー,むし/どく,75,15,0,0,RU','メガスピアー,むし/どく,145,15,1,0,UU',
+'ピジョット,ノーマル/ひこう,101,18,0,0,RU','メガピジョット,ノーマル/ひこう,121,18,1,0,RU','アーボック,どく,80,24,0,1,RU',
+'ピカチュウ,でんき,90,25,0,0,NFE','ライチュウ,でんき,110,26,0,0,RU','アローラライチュウ,でんき/エスパー,110,26,0,0,RU',
+'メガライチュウX,でんき,110,26,1,0,RU','メガライチュウY,でんき,130,26,1,0,Uber','ピクシー,フェアリー,60,36,0,0,OU',
+'メガピクシー,フェアリー/ひこう,70,36,1,0,(OU)','キュウコン,ほのお,100,38,0,0,RU','アローラキュウコン,こおり/フェアリー,109,38,0,0,RU',
+'プクリン,ノーマル/フェアリー,45,40,0,0,UU','ラフレシア,くさ/どく,50,45,0,0,RU','ペルシアン,ノーマル,115,53,0,0,UU',
+'アローラペルシアン,あく,115,53,0,0,UU','ウインディ,ほのお,95,59,0,1,RU','ヒスイウインディ,ほのお/いわ,90,59,0,1,UU',
+'フーディン,エスパー,120,65,0,0,UU','メガフーディン,エスパー,150,65,1,0,Uber','カイリキー,かくとう,55,68,0,0,RU',
+'ウツボット,くさ/どく,70,71,0,0,RU','メガウツボット,くさ/どく,70,71,1,0,RU','ヤドラン,みず/エスパー,30,80,0,0,RU',
+'ガラルヤドラン,どく/エスパー,30,80,0,0,RU','メガヤドラン,みず/エスパー,30,80,1,0,RU','カモネギ,ノーマル/ひこう,60,83,0,0,UU',
+'ゲンガー,ゴースト/どく,110,94,0,0,UU','メガゲンガー,ゴースト/どく,130,94,1,0,Uber','ガルーラ,ノーマル,90,115,0,0,RU',
+'メガガルーラ,ノーマル,100,115,1,0,RU','スターミー,みず/エスパー,115,121,0,0,UU','メガスターミー,みず/エスパー,120,121,1,0,Uber',
+'バリヤード,エスパー/フェアリー,90,122,0,0,UU','カイロス,むし,85,127,0,0,RU','メガカイロス,むし/ひこう,105,127,1,0,RU',
+'ケンタロス,ノーマル,110,128,0,1,RU','パルデアケンタロス(ウォーター),かくとう/みず,100,128,0,1,UU','パルデアケンタロス(ブレイズ),かくとう/ほのお,100,128,0,1,RU',
+'パルデアケンタロス(コンバット),かくとう,100,128,0,1,RU','ギャラドス,みず/ひこう,81,130,0,1,RU','メガギャラドス,みず/あく,81,130,1,0,UU',
+'メタモン,ノーマル,48,132,0,0,OU','シャワーズ,みず,65,134,0,0,RU','サンダース,でんき,130,135,0,0,RU',
+'ブースター,ほのお,65,136,0,0,RU','プテラ,いわ/ひこう,130,142,0,0,RU','メガプテラ,いわ/ひこう,150,142,1,0,RU',
+'カビゴン,ノーマル,30,143,0,0,RU','カイリュー,ドラゴン/ひこう,80,149,0,0,OU','メガカイリュー,ドラゴン/ひこう,100,149,1,0,(OU)',
+'メガニウム,くさ,80,154,0,0,RU','メガメガニウム,くさ/フェアリー,80,154,1,0,UUBL','バクフーン,ほのお,100,157,0,0,RU',
+'ヒスイバクフーン,ほのお/ゴースト,95,157,0,0,RU','オーダイル,みず,78,160,0,0,RU','メガオーダイル,みず/ドラゴン,78,160,1,0,RU',
+'アリアドス,むし/どく,40,168,0,0,RU','デンリュウ,でんき,55,181,0,0,RU','メガデンリュウ,でんき/ドラゴン,45,181,1,0,RU',
+'マリルリ,みず/フェアリー,50,184,0,0,UU','ニョロトノ,みず,70,186,0,0,RU','エーフィ,エスパー,110,196,0,0,RU',
+'ブラッキー,あく,65,197,0,0,UU','ヤドキング,みず/エスパー,30,199,0,0,UU','ガラルヤドキング,どく/エスパー,30,199,0,0,OU',
+'フォレトス,むし/はがね,40,205,0,0,UU','ハガネール,はがね/じめん,30,208,0,0,RU','メガハガネール,はがね/じめん,30,208,1,0,RU',
+'ハリーセン,みず/どく,85,211,0,1,RU','ハッサム,むし/はがね,65,212,0,0,UU','メガハッサム,むし/はがね,75,212,1,0,UU',
+'ヘラクロス,むし/かくとう,85,214,0,0,RU','メガヘラクロス,むし/かくとう,75,214,1,0,RU','エアームド,はがね/ひこう,70,227,0,0,UU',
+'メガエアームド,はがね/ひこう,110,227,1,0,UU','ヘルガー,あく/ほのお,95,229,0,0,RU','メガヘルガー,あく/ほのお,115,229,1,0,RU',
+'バンギラス,いわ/あく,61,248,0,0,RU','メガバンギラス,いわ/あく,71,248,1,0,RU','ジュカイン,くさ,120,254,0,0,RU',
+'メガジュカイン,くさ/ドラゴン,145,254,1,0,RU','バシャーモ,ほのお/かくとう,80,257,0,0,OU','メガバシャーモ,ほのお/かくとう,100,257,1,0,Uber',
+'ラグラージ,みず/じめん,60,260,0,0,RU','メガラグラージ,みず/じめん,70,260,1,0,UU','ペリッパー,みず/ひこう,65,279,0,0,OU',
+'サーナイト,エスパー/フェアリー,80,282,0,0,RU','メガサーナイト,エスパー/フェアリー,100,282,1,0,UUBL','ヤミラミ,あく/ゴースト,50,302,0,0,RU',
+'メガヤミラミ,あく/ゴースト,20,302,1,0,RU','クチート,はがね/フェアリー,50,303,0,1,RU','メガクチート,はがね/フェアリー,50,303,1,0,UU',
+'ボスゴドラ,はがね/いわ,50,306,0,0,RU','メガボスゴドラ,はがね,50,306,1,0,RU','チャーレム,かくとう/エスパー,80,308,0,0,RU',
+'メガチャーレム,かくとう/エスパー,100,308,1,0,UUBL','ライボルト,でんき,105,310,0,0,RU','メガライボルト,でんき,135,310,1,1,RU',
+'マルノーム,どく,55,317,0,0,UU','サメハダー,みず/あく,95,319,0,0,RU','メガサメハダー,みず/あく,105,319,1,0,RU',
+'バクーダ,ほのお/じめん,40,323,0,0,RU','メガバクーダ,ほのお/じめん,20,323,1,0,RU','コータス,ほのお,20,324,0,0,RU',
+'チルタリス,ドラゴン/ひこう,80,334,0,0,RU','メガチルタリス,ドラゴン/フェアリー,80,334,1,0,RU','ミロカロス,みず,81,350,0,0,RU',
+'ポワルン,ノーマル,70,351,0,0,RU','ジュペッタ,ゴースト,65,354,0,0,RU','メガジュペッタ,ゴースト,75,354,1,0,RU',
+'チリーン,エスパー,65,358,0,0,RU','メガチリーン,エスパー/はがね,65,358,1,0,RU','アブソル,あく,75,359,0,0,RU',
+'メガアブソル,あく,115,359,1,0,RU','メガアブソルZ,あく/ゴースト,151,359,1,0,OU','オニゴーリ,こおり,80,362,0,0,RU',
+'メガオニゴーリ,こおり,100,362,1,0,RU','ボーマンダ,ドラゴン/ひこう,100,373,0,1,UU','メガボーマンダ,ドラゴン/ひこう,120,373,1,0,Uber',
+'メタグロス,はがね/エスパー,70,376,0,0,RU','メガメタグロス,はがね/エスパー,110,376,1,0,UUBL','ドダイトス,くさ/じめん,56,389,0,0,RU',
+'ゴウカザル,ほのお/かくとう,108,392,0,0,RU','エンペルト,みず/はがね,60,395,0,0,UU','ムクホーク,ノーマル/ひこう,100,398,0,1,RU',
+'メガムクホーク,かくとう/ひこう,110,398,1,0,UU','レントラー,でんき,70,405,0,1,RU','ロズレイド,くさ/どく,90,407,0,0,RU',
+'ラムパルド,いわ,58,409,0,0,RU','トリデプス,いわ/はがね,30,411,0,0,RU','ミミロップ,ノーマル,105,428,0,0,RU',
+'メガミミロップ,ノーマル/かくとう,135,428,1,0,UUBL','ミカルゲ,ゴースト/あく,35,442,0,0,RU','ガブリアス,ドラゴン/じめん,102,445,0,0,OU',
+'メガガブリアス,ドラゴン/じめん,92,445,1,0,(OU)','メガガブリアスZ,ドラゴン,151,445,1,0,OU','ルカリオ,かくとう/はがね,90,448,0,0,RU',
+'メガルカリオ,かくとう/はがね,112,448,1,0,Uber','メガルカリオZ,かくとう/はがね,151,448,1,0,Uber','カバルドン,じめん,47,450,0,0,UU',
+'ドクロッグ,どく/かくとう,85,454,0,0,RU','ユキノオー,くさ/こおり,60,460,0,0,RU','メガユキノオー,くさ/こおり,30,460,1,0,RU',
+'マニューラ,あく/こおり,125,461,0,0,UU','ドサイドン,じめん/いわ,40,464,0,0,RU','リーフィア,くさ,95,470,0,0,RU',
+'グレイシア,こおり,65,471,0,0,RU','グライオン,じめん/ひこう,95,472,0,0,UU','マンムー,こおり/じめん,80,473,0,0,RU',
+'エルレイド,エスパー/かくとう,80,475,0,0,RU','メガエルレイド,エスパー/かくとう,110,475,1,0,RU','ユキメノコ,こおり/ゴースト,110,478,0,0,RU',
+'メガユキメノコ,こおり/ゴースト,120,478,1,0,UUBL','ロトム,でんき/ゴースト,91,479,0,0,RU','スピンロトム,でんき/ひこう,86,479,0,0,RU',
+'フロストロトム,でんき/こおり,86,479,0,0,RU','ヒートロトム,でんき/ほのお,86,479,0,0,RU','カットロトム,でんき/くさ,86,479,0,0,UU',
+'ウォッシュロトム,でんき/みず,86,479,0,0,OU','ジャローダ,くさ,113,497,0,0,RU','エンブオー,ほのお/かくとう,65,500,0,0,RU',
+'メガエンブオー,ほのお/かくとう,75,500,1,0,RU','ダイケンキ,みず,70,503,0,0,RU','ヒスイダイケンキ,みず/あく,85,503,0,0,OU',
+'ミルホッグ,ノーマル,77,505,0,0,RU','レパルダス,あく,106,510,0,0,RU','ヤナッキー,くさ,101,512,0,0,RU',
+'バオッキー,ほのお,101,514,0,0,RU','ヒヤッキー,みず,101,516,0,0,RU','ムシャーナ,エスパー,29,518,0,0,RU',
+'ドリュウズ,じめん/はがね,88,530,0,0,OU','メガドリュウズ,じめん/はがね,103,530,1,0,(OU)','タブンネ,ノーマル,50,531,0,0,RU',
+'メガタブンネ,ノーマル/フェアリー,50,531,1,0,RU','ローブシン,かくとう,45,534,0,0,UU','ペンドラー,むし/どく,112,545,0,0,RU',
+'メガペンドラー,むし/どく,62,545,1,0,RU','エルフーン,くさ/フェアリー,116,547,0,0,RU','ワルビアル,じめん/あく,92,553,0,1,RU',
+'ズルズキン,あく/かくとう,58,560,0,1,RU','メガズルズキン,あく/かくとう,68,560,1,1,RU','デスカーン,ゴースト,30,563,0,0,RU',
+'ダストダス,どく,75,569,0,0,RU','ゾロアーク,あく,105,571,0,0,RU','ヒスイゾロアーク,ノーマル/ゴースト,110,571,0,0,RU',
+'ランクルス,エスパー,30,579,0,0,UU','バイバニラ,こおり,79,584,0,0,RU','エモンガ,でんき/ひこう,103,587,0,0,RU',
+'シビルドン,でんき,50,604,0,0,RU','メガシビルドン,でんき,80,604,1,0,RU','シャンデラ,ゴースト/ほのお,80,609,0,0,RU',
+'メガシャンデラ,ゴースト/ほのお,90,609,1,0,RU','ツンベアー,こおり,50,614,0,0,RU','マッギョ,じめん/でんき,32,618,0,0,RU',
+'ガラルマッギョ,じめん/はがね,32,618,0,0,RU','ゴルーグ,じめん/ゴースト,55,623,0,0,RU','メガゴルーグ,じめん/ゴースト,55,623,1,0,RU',
+'サザンドラ,あく/ドラゴン,98,635,0,0,OU','ウルガモス,むし/ほのお,100,637,0,0,OU','ブリガロン,くさ/かくとう,64,652,0,0,RU',
+'メガブリガロン,くさ/かくとう,44,652,1,0,RU','マフォクシー,ほのお/エスパー,104,655,0,0,RU','メガマフォクシー,ほのお/エスパー,134,655,1,0,UU',
+'ゲッコウガ,みず/あく,122,658,0,0,UU','メガゲッコウガ,みず/あく,142,658,1,0,UU','ホルード,ノーマル/じめん,78,660,0,0,RU',
+'ファイアロー,ほのお/ひこう,126,663,0,0,RU','ビビヨン,むし/ひこう,89,666,0,0,RU','ビビヨン(ファンシー),むし/ひこう,89,666,0,0,',
+'ビビヨン(ボール),むし/ひこう,89,666,0,0,','カエンジシ,ほのお/ノーマル,106,668,0,0,RU','メガカエンジシ,ほのお/ノーマル,126,668,1,0,RU',
+'フラエッテ(永遠),フェアリー,92,670,0,0,RU','メガフラエッテ,フェアリー,102,670,1,0,UUBL','フラージェス,フェアリー,75,671,0,0,RU',
+'ゴーゴート,くさ,68,673,0,0,UU','ゴロンダ,かくとう/あく,58,675,0,0,RU','トリミアン,ノーマル,102,676,0,0,RU',
+'ニャオニクス(オス),エスパー,104,678,0,0,RU','ニャオニクス(メス),エスパー,104,678,0,0,','メガニャオニクス(メス),エスパー,124,678,1,0,RU',
+'メガニャオニクス(オス),エスパー,124,678,1,0,RU','ギルガルド,はがね/ゴースト,60,681,0,0,OU','フレフワン,フェアリー,29,683,0,0,RU',
+'ペロリーム,フェアリー,72,685,0,0,RU','カラマネロ,あく/エスパー,73,687,0,0,RU','メガカラマネロ,あく/エスパー,88,687,1,0,RU',
+'ガメノデス,いわ/みず,68,689,0,0,RU','メガガメノデス,いわ/かくとう,88,689,1,0,UUBL','ドラミドロ,どく/ドラゴン,44,691,0,0,RU',
+'メガドラミドロ,どく/ドラゴン,44,691,1,0,UU','ブロスター,みず,59,693,0,0,RU','エレザード,でんき/ノーマル,109,695,0,0,RU',
+'ガチゴラス,いわ/ドラゴン,71,697,0,0,RU','アマルルガ,いわ/こおり,58,699,0,0,RU','ニンフィア,フェアリー,60,700,0,0,RU',
+'ルチャブル,かくとう/ひこう,118,701,0,0,UU','メガルチャブル,かくとう/ひこう,118,701,1,0,UU','デデンネ,でんき/フェアリー,101,702,0,0,RU',
+'ヌメルゴン,ドラゴン,80,706,0,0,RU','ヒスイヌメルゴン,はがね/ドラゴン,60,706,0,0,UU','クレッフィ,はがね/フェアリー,75,707,0,0,UU',
+'オーロット,ゴースト/くさ,56,709,0,0,RU','パンプジン,ゴースト/くさ,84,711,0,0,RU','パンプジン(おおきい),ゴースト/くさ,69,711,0,0,RU',
+'パンプジン(ちいさい),ゴースト/くさ,99,711,0,0,RU','パンプジン(とくだい),ゴースト/くさ,54,711,0,0,RU','クレベース,こおり,28,713,0,0,RU',
+'ヒスイクレベース,こおり/いわ,38,713,0,0,RU','オンバーン,ひこう/ドラゴン,123,715,0,0,RU','ジュナイパー,くさ/ゴースト,70,724,0,0,RU',
+'ヒスイジュナイパー,くさ/かくとう,60,724,0,0,RU','ガオガエン,ほのお/あく,60,727,0,1,RU','アシレーヌ,みず/フェアリー,60,730,0,0,OU',
+'ドデカバシ,ノーマル/ひこう,60,733,0,0,RU','ケケンカニ,かくとう/こおり,43,740,0,0,RU','メガケケンカニ,かくとう/こおり,33,740,1,0,RU',
+'ルガルガン,いわ,112,745,0,0,RU','ルガルガン(黄昏),いわ,110,745,0,0,RU','ルガルガン(真夜中),いわ,82,745,0,0,RU',
+'ドヒドイデ,どく/みず,35,748,0,0,OU','バンバドロ,じめん,35,750,0,0,RU','オニシズクモ,みず/むし,42,752,0,0,OU',
+'エンニュート,どく/ほのお,117,758,0,0,RU','アマージョ,くさ,72,763,0,0,UU','ヤレユータン,ノーマル/エスパー,60,765,0,0,RU',
+'ナゲツケサル,かくとう,80,766,0,0,RU','グソクムシャ,むし/みず,40,768,0,0,UU','メガグソクムシャ,むし/はがね,40,768,1,0,OU',
+'ミミッキュ,ゴースト/フェアリー,96,778,0,0,UU','ジジーロン,ノーマル/ドラゴン,36,780,0,0,RU','メガジジーロン,ノーマル/ドラゴン,36,780,1,0,RU',
+'ジャラランガ,ドラゴン/かくとう,85,784,0,0,UU','ゴリランダー,くさ,85,812,0,0,OU','エースバーン,ほのお,119,815,0,0,OU',
+'インテレオン,みず,120,818,0,0,UU','アーマーガア,ひこう/はがね,67,823,0,0,OU','フォクスライ,あく,90,828,0,0,UU',
+'アップリュー,くさ/ドラゴン,70,841,0,0,RU','タルップル,くさ/ドラゴン,30,842,0,0,RU','サダイジャ,じめん,71,844,0,0,RU',
+'ストリンダー(ハイ),でんき/どく,75,849,0,0,UU','ストリンダー(ロー),でんき/どく,75,849,0,0,','オトスパス,かくとう,42,853,0,0,UU',
+'ポットデス,ゴースト,70,855,0,0,UUBL','ポットデス(しんさく),ゴースト,70,855,0,0,','ブリムオン,エスパー/フェアリー,29,858,0,0,OU',
+'オーロンゲ,あく/フェアリー,60,861,0,0,RU','ニャイキング,はがね,50,863,0,0,UU','ネギガナイト,かくとう,65,865,0,0,UU',
+'バリコオル,こおり/エスパー,70,866,0,0,RU','デスバーン,じめん/ゴースト,30,867,0,0,RU','マホイップ,フェアリー,64,869,0,0,RU',
+'タイレーツ,かくとう,75,870,0,0,RU','メガタイレーツ,かくとう,100,870,1,0,RU','バチンウニ,でんき,15,871,0,0,UU',
+'イエッサン(オス),エスパー/ノーマル,95,876,0,0,UU','イエッサン(メス),エスパー/ノーマル,85,876,0,0,UU','モルペコ,でんき/あく,97,877,0,0,RU',
+'ドラパルト,ドラゴン/ゴースト,142,887,0,0,OU','アヤシシ,ノーマル/エスパー,65,899,0,1,RU','バサギリ,むし/いわ,85,900,0,0,UU',
+'イダイトウ(オス),みず/ゴースト,78,902,0,0,UU','イダイトウ(メス),みず/ゴースト,78,902,0,0,RU','オオニューラ,かくとう/どく,120,903,0,0,OU',
+'ハリーマン,あく/どく,85,904,0,1,RU','マスカーニャ,くさ/あく,123,908,0,0,OU','ラウドボーン,ほのお/ゴースト,66,911,0,0,UU',
+'ウェーニバル,みず/かくとう,85,914,0,0,OU','パーモット,でんき/かくとう,105,923,0,0,OU','イッカネズミ,ノーマル,111,925,0,0,UU',
+'イッカネズミ(4匹家族),ノーマル,111,925,0,0,','オリーヴァ,くさ/ノーマル,39,930,0,0,UU','イキリンコ,ノーマル/ひこう,92,931,0,1,UU',
+'イキリンコ(ブルー),ノーマル/ひこう,92,931,0,1,','イキリンコ(ホワイト),ノーマル/ひこう,92,931,0,1,','イキリンコ(イエロー),ノーマル/ひこう,92,931,0,1,',
+'キョジオーン,いわ,35,934,0,0,RU','グレンアルマ,ほのお/エスパー,75,936,0,0,RU','ソウブレイズ,ほのお/ゴースト,85,937,0,0,OU',
+'ハラバリー,でんき,45,939,0,0,RU','マフィティフ,あく,85,943,0,1,UU','スコヴィラン,くさ/ほのお,75,952,0,0,RU',
+'メガスコヴィラン,くさ/ほのお,75,952,1,0,RU','クエスパトラ,エスパー,105,956,0,0,UUBL','デカヌチャン,フェアリー/はがね,94,959,0,0,UU',
+'イルカマン,みず,100,964,0,0,Uber','ミミズズ,はがね,65,968,0,0,RU','キラフロル,いわ/どく,86,970,0,0,OU',
+'メガキラフロル,いわ/どく,101,970,1,0,(OU)','ハカドッグ,ゴースト,68,972,0,0,UU','コノヨザル,かくとう/ゴースト,90,979,0,0,OU',
+'リキキリン,ノーマル/エスパー,60,981,0,0,RU','ドドゲザン,あく/はがね,50,983,0,0,OU','セグレイブ,ドラゴン/こおり,87,998,0,0,Uber',
+'メガセグレイブ,ドラゴン/こおり,87,998,1,0,Uber','サーフゴー,はがね/ゴースト,84,1000,0,0,Uber','ヤバソチャ,くさ/ゴースト,70,1013,0,0,UU',
+'ヤバソチャ(ケッサク),くさ/ゴースト,70,1013,0,0,','ブリジュラス,はがね/ドラゴン,85,1018,0,0,OU','カミツオロチ,くさ/ドラゴン,44,1019,0,0,RU'];
+var DB={},NAMES=[];
+DB_RAW.forEach(function(l){var x=l.split(',');var t=x[1].split('/');DB[x[0]]={n:x[0],t1:t[0],t2:t[1]||'',s:+x[2],dex:x[3],mega:x[4]==='1',i:x[5]==='1',tier:x[6]||''};NAMES.push(x[0]);});
+$('#dex').innerHTML=NAMES.map(function(n){return '<option value="'+esc(n)+'"></option>'}).join('');
+
+var SM={saisoku:{label:'最速(S252+)',ev:252,iv:31,nat:1.1},junsoku:{label:'準速(S252)',ev:252,iv:31,nat:1.0},muburi:{label:'無振',ev:0,iv:31,nat:1.0},saichi:{label:'最遅(S0-)',ev:0,iv:0,nat:0.9}};
+var TAGS=[['neko','ねこだまし'],['intim','いかく'],['tw','おいかぜ'],['tr','トリックルーム'],['redir','誘導'],['scarf','スカーフ']];
+var KEY='kouchiku-navi-v1';
+var VERD={good:'優勢',mid:'五分',bad:'劣勢'};
+
+function newSlot(){return {name:'',t1:'',t2:'',base:'',mode:'junsoku',over:'',extra:[],tags:{}};}
+function fill(p){var d=DB[p.name];if(!d)return false;p.t1=d.t1;p.t2=d.t2;p.base=String(d.s);p.tags={};if(d.i)p.tags.intim=true;if(p.name==='ガオガエン')p.tags.neko=true;return true;}
+function mk(name,mode,tags){var p=newSlot();p.name=name;fill(p);if(mode)p.mode=mode;(tags||[]).forEach(function(k){p.tags[k]=true});return p;}
+function mkTeam(name,w,list){var mem=[];for(var i=0;i<6;i++)mem.push(list[i]?(typeof list[i]==='string'?mk(list[i]):mk(list[i][0],list[i][1],list[i][2])):newSlot());return {name:name,w:w,mem:mem};}
+function sampleState(){
+  return {
+    meta:[
+      mkTeam('トリックルーム(例)',2,[['ブリムオン','saichi',['tr']],['カビゴン','saichi'],'ドサイドン','ガラルヤドキング','ドヒドイデ','ミロカロス']),
+      mkTeam('おいかぜ高速(例)',3,[['ファイアロー','junsoku',['tw']],'ドラパルト','ゲッコウガ','ガブリアス','ウルガモス','マリルリ']),
+      mkTeam('いかく対面(例)',3,['ガオガエン','ミミッキュ','サーフゴー','ゴリランダー','カイリュー','ニンフィア']),
+      mkTeam('雨特殊(例)',1,[['ペリッパー','junsoku',['tw']],'ニョロトノ','ライボルト','ラグラージ','ロズレイド','ブラッキー'])
+    ],
+    build:[mk('ガオガエン'),mk('ドラパルト'),newSlot(),newSlot(),newSlot(),newSlot()],
+    opt:{focus:-1,mega:false,cmode:'junsoku'},sample:true
+  };
+}
+var state=null;
+try{var raw=localStorage.getItem(KEY);if(raw){var s=JSON.parse(raw);if(s&&s.meta&&s.build&&s.build.length===6&&s.opt)state=s;}}catch(e){}
+if(!state)state=sampleState();
+SPD_FULL=!!state.opt.speedFull;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+
+/* ---------- 計算 ---------- */
+function nm(p){return p.name||(p.t1+(p.t2?'/'+p.t2:''))||'未入力';}
+function defTypes(p){return [p.t1,p.t2].filter(Boolean);}
+function offTypes(p){var o=defTypes(p);(p.extra||[]).forEach(function(t){if(o.indexOf(t)<0)o.push(t)});return o;}
+function mult(a,defs){return defs.reduce(function(m,d){return m*EFF[a][d]},1);}
+function statFromBase(b,m){return Math.floor((Math.floor((2*b+m.iv+Math.floor(m.ev/4))*50/100)+5)*m.nat);}
+function spdOf(p){var v=null;var o=parseInt(p.over,10);if(o>0)v=o;else if(+p.base>0)v=statFromBase(+p.base,SM[p.mode]||SM.junsoku);if(v==null)return 0;if(p.tags&&p.tags.scarf)v=Math.floor(v*1.5);return v;}
+function lg(x){return x===0?-2:Math.max(-2,Math.min(2,Math.log2(x)));}
+function chips(p){return defTypes(p).map(function(t){return '<span class="ty" style="background:'+TC[t][0]+';color:'+TC[t][1]+'">'+t+'</span>'}).join('');}
+function tchip(t){return '<span class="ty" style="background:'+TC[t][0]+';color:'+TC[t][1]+'">'+t+'</span>';}
+
+function pair(a,b,mods){
+  var off=Math.max.apply(null,offTypes(a).map(function(t){return mult(t,defTypes(b))}));
+  var def=Math.max.apply(null,offTypes(b).map(function(t){return mult(t,defTypes(a))}));
+  var t=lg(off)-lg(def);
+  var sa=spdOf(a)*(mods.tw?2:1),sb=spdOf(b),known=!!(sa&&sb),sp=0;
+  if(known){var d=sa-sb;sp=d===0?0:(d>0?1:-1);if(mods.tr)sp=-sp;}
+  var tg=t>=1,adv=tg||sp>0,sym,rank;
+  if(tg&&sp>0){sym='◎';rank=3;}else if(adv){sym='○';rank=2;}else if(t<=-1){sym='×';rank=0;}else{sym='△';rank=1;}
+  return {t:t,sp:sp,v:0.6*t+0.8*sp,adv:adv,tg:tg,sym:sym,rank:rank};
+}
+function modsOf(list){return {tr:list.some(function(p){return p.tags.tr}),tw:list.some(function(p){return p.tags.tw})};}
+function combos(arr,k){var out=[];(function rec(s,cur){if(cur.length===k){out.push(cur.slice());return;}for(var x=s;x<arr.length;x++){cur.push(arr[x]);rec(x+1,cur);cur.pop();}})(0,[]);return out;}
+function range(n){var r=[];for(var i=0;i<n;i++)r.push(i);return r;}
+
+/* rs: 味方ごとの、相手m体に対する pair結果配列 */
+var SPD_FULL=false;
+function tScore(rs,m){
+  var s=0,cov=0,unc=[];
+  for(var j=0;j<m;j++){
+    var vs=rs.map(function(r){return r[j]});
+    var v=vs.map(function(x){return x.v}).sort(function(a,b){return b-a});
+    s+=v[0]+0.35*(v[1]||0);
+    var cr=0,n=0;
+    vs.forEach(function(x){if(x.tg){cr+=1;n++;}else if(x.adv){cr+=SPD_FULL?1:0.5;n++;}});
+    if(cr>=1){cov++;s+=1+(n>1?0.3:0);}else{s-=1.5*(1-cr);unc.push(j);}
+  }
+  return {s:s,cov:cov,unc:unc};
+}
+function evalSet(rs,m){
+  if(!rs.length)return {s:-1.5*m,cov:0,unc:range(m),pick:[]};
+  if(rs.length<=4){var r=tScore(rs,m);r.pick=range(rs.length);return r;}
+  var best=null;
+  combos(range(rs.length),4).forEach(function(c){var r=tScore(c.map(function(i){return rs[i]}),m);if(!best||r.s>best.s){best=r;best.pick=c;}});
+  return best;
+}
+function memberRows(p,md,teams){return teams.map(function(T){return T.opps.map(function(o){return pair(p,o,md)})});}
+function evalTeams(rowsList,teams){return teams.map(function(T,ti){return evalSet(rowsList.map(function(r){return r[ti]}),T.opps.length)});}
+function verdict(ev,m){var f=ev.unc.length/m;return f<=1/6+1e-9?'good':f<=0.5+1e-9?'mid':'bad';}
+function weakVec(p){return TYPES.map(function(T){return mult(T,defTypes(p))});}
+
+/* ---------- 解析と描画 ---------- */
+function getTeams(){
+  return state.meta.map(function(t,ti){return {ti:ti,name:t.name||('チーム'+(ti+1)),w:+t.w||2,opps:t.mem.filter(function(p){return p.t1})};}).filter(function(T){return T.opps.length});
+}
+function analyze(){
+  var out=$('#analysis'),teams=getTeams();
+  var Bs=state.build.filter(function(p){return p.t1});
+  $('#build-count').textContent=Bs.length+' / 6 体';
+  renderSteps();
+  if(!teams.length){out.innerHTML='<div class="empty">仮想敵のチームがありません。「仮想敵の登録」タブでチームを追加してください。</div>';return;}
+  var focus=state.opt.focus;
+  var wf=function(T){return T.w*(focus===T.ti?3:1)};
+  var W=teams.reduce(function(a,T){return a+wf(T)},0);
+  var md=modsOf(Bs);
+  var rowsB=Bs.map(function(p){return memberRows(p,md,teams)});
+  var evB=evalTeams(rowsB,teams);
+  var h='';
+
+  /* 仮想敵との優劣 */
+  h+='<section class="blk"><h2>2. 仮想敵との優劣 <small>相手の各ポケモンに、構築のだれが有利を取れるか</small></h2>';
+  if(!Bs.length){h+='<div class="empty">構築にポケモンを入れると、仮想敵ごとの優劣がここに出ます。下の「軸の候補」から選ぶか、構築欄に直接入力してください。</div>';}
+  else{
+    var cnt={good:0,mid:0,bad:0};
+    teams.forEach(function(T,ti){cnt[verdict(evB[ti],T.opps.length)]++;});
+    h+='<div class="sum"><span class="pill good">優勢 '+cnt.good+'</span><span class="pill mid">五分 '+cnt.mid+'</span><span class="pill bad">劣勢 '+cnt.bad+'</span><span class="sub">仮想敵'+teams.length+'チーム中。見出しのチーム名を押すと、候補の提案でそのチームを重点に見ます。</span></div>';
+    h+='<div class="legend"><span>◎ タイプも素早さも有利</span><span>○ どちらかが有利</span><span>△ どちらでもない</span><span>× タイプ不利で素早さも負け</span><span>緑: 穴が埋まっている / 黄: 素早さだけの有利で、まだ1体のみ / 灰・赤: 穴</span><span>矢印の先は最も相性のよい味方</span></div>';
+    h+='<div class="tcs">';
+    teams.forEach(function(T,ti){
+      var ev=evB[ti],v=verdict(ev,T.opps.length);
+      var cells=T.opps.map(function(o,j){
+        var best=null;
+        ev.pick.forEach(function(k){var r=rowsB[k][ti][j];if(!best||r.rank>best.r.rank||(r.rank===best.r.rank&&r.v>best.r.v))best={r:r,k:k};});
+        var isUnc=ev.unc.indexOf(j)>=0;
+        var cls=!isUnc?(best.r.sym==='◎'?'c-both':'c-one'):best.r.sym==='○'?'c-half':best.r.sym==='×'?'c-bad':'c-flat';
+        return '<div class="cell '+cls+'" title="'+esc(nm(o))+' に対して '+esc(nm(Bs[best.k]))+' が最良"><span class="on">'+esc(nm(o))+'</span><b>'+best.r.sym+'</b><small>→ '+esc(nm(Bs[best.k]))+'</small></div>';
+      }).join('');
+      var hasMeta=T.opps.some(function(o){return o.tags&&(o.tags.tw||o.tags.tr)});
+      h+='<article class="tc'+(focus===T.ti?' focus':'')+'"><div class="tch"><button type="button" class="btn sm" data-focus="'+T.ti+'" aria-pressed="'+(focus===T.ti)+'">'+esc(T.name)+'</button><span class="pill '+v+'">'+VERD[v]+'</span><span class="sub">相手'+T.opps.length+'体中 <b style="color:var(--ink)">'+ev.cov+'体</b>に有利</span><span class="sub">重要度 '+'★★★'.slice(0,T.w)+'</span></div>'+
+        '<div class="cells">'+cells+'</div>'+
+        (Bs.length>4?'<div class="sub">想定選出: '+ev.pick.map(function(k){return esc(nm(Bs[k]))}).join('、')+'</div>':'')+
+        (hasMeta?'<div class="sub">このチームにはおいかぜ・トリックルーム役がいます。素早さの評価は通常時の目安です。</div>':'')+'</article>';
+    });
+    h+='</div>';
+    /* 穴 */
+    var holes={};
+    teams.forEach(function(T,ti){evB[ti].unc.forEach(function(j){var o=T.opps[j];var key=nm(o);if(!holes[key])holes[key]={p:o,w:0,teams:[]};holes[key].w+=T.w;holes[key].teams.push(T.name);});});
+    var hl=Object.keys(holes).map(function(k){return holes[k]}).sort(function(a,b){return b.w-a.w});
+    h+='<div><h3>いまの穴 <span class="sub" style="font-weight:400">有利を取れる味方がいない相手</span></h3>'+
+      (hl.length?'<div class="holes" style="margin-top:6px">'+hl.map(function(x){return '<span class="pill bad" title="'+esc(x.teams.join('、'))+'">'+esc(nm(x.p))+(x.teams.length>1?' ×'+x.teams.length:'')+'</span>'}).join('')+'</div>':'<p class="sub" style="margin-top:4px">穴はありません。どの仮想敵のポケモンにも、有利を取れる味方がいます。</p>')+'</div>';
+    /* 貢献度 */
+    if(Bs.length>=2){
+      var tot=function(ev){return ev.reduce(function(a,e,ti){return a+wf(teams[ti])*e.s},0)/W;};
+      var base=tot(evB);
+      var contrib=Bs.map(function(p,i){
+        var rest=Bs.filter(function(_,k){return k!==i}),md2=modsOf(rest);
+        var rr=rest.map(function(q){return memberRows(q,md2,teams)});
+        return {p:p,d:base-tot(evalTeams(rr,teams))};
+      }).sort(function(a,b){return a.d-b.d;});
+      var mx=Math.max.apply(null,contrib.map(function(c){return Math.abs(c.d)}).concat([0.1]));
+      h+='<div><h3>各メンバーの貢献度 <span class="sub" style="font-weight:400">外すと評価がどれだけ下がるか。小さい順</span></h3><div class="contrib" style="margin-top:6px">'+contrib.map(function(c){return '<div class="crow"><span>'+esc(nm(c.p))+'</span><div class="bar"><span style="width:'+Math.max(2,Math.round(100*Math.max(c.d,0)/mx))+'%"></span></div><b>'+(c.d>=0?'+':'')+c.d.toFixed(1)+'</b></div>'}).join('')+'</div></div>';
+    }
+  }
+  h+='</section>';
+
+  /* 候補 */
+  h+='<section class="blk"><h2>3. '+(Bs.length===0?'軸の候補':Bs.length>=6?'構築は完成です':'穴を埋める候補')+'</h2>';
+  h+='<div class="opts"><label><input type="checkbox" id="o-spd" data-opt="spd"'+(state.opt.speedFull?' checked':'')+'>素早さだけの有利も1体で「穴が埋まった」とみなす</label><label><input type="checkbox" id="o-mega" data-opt="mega"'+(state.opt.mega?' checked':'')+'>メガシンカ形態を候補に含める</label>'+
+    '<label>候補の素早さ想定 <select id="o-cmode" data-opt="cmode" aria-label="候補の素早さ想定">'+Object.keys(SM).map(function(k){return '<option value="'+k+'"'+(state.opt.cmode===k?' selected':'')+'>'+SM[k].label+'</option>'}).join('')+'</select></label>'+
+    '<label>重点にする仮想敵 <select id="o-focus" data-opt="focus" aria-label="重点にする仮想敵"><option value="-1">全体</option>'+teams.map(function(T){return '<option value="'+T.ti+'"'+(focus===T.ti?' selected':'')+'>'+esc(T.name)+'</option>'}).join('')+'</select></label></div>';
+
+  if(Bs.length>=6){
+    h+='<p class="sub">6体そろいました。貢献度が小さい枠を外すと、その枠を埋める候補がここに出ます。</p>';
+  }else{
+    var have={};Bs.forEach(function(p){var d=DB[p.name];if(d)have[d.dex]=1;});
+    var pool=NAMES.filter(function(n){var d=DB[n];if(have[d.dex])return false;if(d.mega&&!state.opt.mega)return false;return true;});
+    var cands=pool.map(function(n){var d=DB[n];var p=newSlot();p.name=n;p.t1=d.t1;p.t2=d.t2;p.base=String(d.s);p.mode=state.opt.cmode;if(d.i)p.tags.intim=true;return {p:p,rows:memberRows(p,md,teams),wk:weakVec(p)};});
+    var freq=TYPES.map(function(T){var a=0,w=0;teams.forEach(function(Tm){a+=Tm.w*Tm.opps.filter(function(o){return offTypes(o).indexOf(T)>=0}).length;w+=Tm.w;});return a/w;});
+    var wkB=Bs.map(weakVec),cntW=TYPES.map(function(_,k){return wkB.filter(function(v){return v[k]>1}).length});
+    var tot2=function(ev){return ev.reduce(function(a,e,ti){return a+wf(teams[ti])*e.s},0)/W;};
+    var baseTot=tot2(evB);
+    var vsum=function(ev){return teams.map(function(T,ti){return T.name+': '+VERD[verdict(ev[ti],T.opps.length)]}).join(' / ');};
+
+    if(Bs.length===0){
+      /* 単体と2体の軸 */
+      var singles=cands.map(function(c){var ev=evalTeams([c.rows],teams);c.ev=ev;c.sc=tot2(ev)-baseTot;return c;}).sort(function(a,b){return b.sc-a.sc;});
+      var topS=singles.slice(0,100),pairs=[];
+      for(var a=0;a<topS.length;a++)for(var b=a+1;b<topS.length;b++){
+        var ca=topS[a],cb=topS[b];
+        if(DB[ca.p.name].dex===DB[cb.p.name].dex)continue;
+        var ev2=evalTeams([ca.rows,cb.rows],teams),sc=tot2(ev2)-baseTot,df=0;
+        for(var k=0;k<18;k++){var wa=ca.wk[k]>1,wb=cb.wk[k]>1;if(wa&&wb)df-=0.25*freq[k];else if((wa&&cb.wk[k]<1)||(wb&&ca.wk[k]<1))df+=0.1*freq[k];}
+        pairs.push({a:ca,b:cb,ev:ev2,sc:sc+df});
+      }
+      pairs.sort(function(x,y){return y.sc-x.sc});
+      h+='<p class="sub">まず軸にする1〜2体を決めます。仮想敵全体への評価が高い組み合わせを出しています。</p>';
+      h+='<h3>2体で軸にする</h3><div class="cards">'+pairs.slice(0,6).map(function(x,n){
+        return '<div class="card'+(n===0?' top':'')+'"><h3><span class="rk">'+(n+1)+'</span>'+esc(nm(x.a.p))+' + '+esc(nm(x.b.p))+'</h3><div class="chips">'+chips(x.a.p)+chips(x.b.p)+'</div>'+
+          '<div class="facts"><span>評価 <b>'+x.sc.toFixed(1)+'</b></span><span>優勢 <b>'+teams.filter(function(T,ti){return verdict(x.ev[ti],T.opps.length)==='good'}).length+'</b> / '+teams.length+'</span></div>'+
+          '<div class="sub">'+esc(vsum(x.ev))+'</div><button type="button" class="btn primary sm go" data-add="'+esc(x.a.p.name)+'|'+esc(x.b.p.name)+'">この2体を軸にする</button></div>';}).join('')+'</div>';
+      h+='<h3>1体で軸にする</h3><div class="cards">'+singles.slice(0,6).map(function(x,n){
+        return '<div class="card'+(n===0?' top':'')+'"><h3><span class="rk">'+(n+1)+'</span>'+esc(nm(x.p))+'<span class="chips">'+chips(x.p)+'</span></h3>'+
+          '<div class="facts"><span>評価 <b>'+x.sc.toFixed(1)+'</b></span><span>S <b>'+spdOf(x.p)+'</b></span>'+(DB[x.p.name].tier?'<span>'+esc(DB[x.p.name].tier)+'</span>':'')+'</div>'+
+          '<div class="sub">'+esc(vsum(x.ev))+'</div><button type="button" class="btn primary sm go" data-add="'+esc(x.p.name)+'">軸にする</button></div>';}).join('')+'</div>';
+    }else{
+      var scored=cands.map(function(c){
+        var after=evalTeams(rowsB.concat([c.rows]),teams);
+        var dt=tot2(after)-baseTot,pen=[],bon=[],df=0;
+        for(var k=0;k<18;k++){
+          if(freq[k]<0.5)continue;
+          if(c.wk[k]>1&&cntW[k]>0){df-=cntW[k]*0.12*freq[k];pen.push(TYPES[k]);}
+          else if(c.wk[k]<1&&cntW[k]>0){df+=0.08*freq[k]*Math.min(cntW[k],2);bon.push(TYPES[k]);}
+        }
+        return {c:c,after:after,sc:dt+df,pen:pen,bon:bon};
+      }).sort(function(a,b){return b.sc-a.sc;});
+      h+='<p class="sub">'+(Bs.length===1?'軸をもう1体足すか、穴を埋める候補から選びます。':'いまの穴を埋める順に、候補を出しています。')+'「追加」を押すと構築に入ります。</p><div class="cards">'+scored.slice(0,9).map(function(x,n){
+        var p=x.c.p,d=DB[p.name],fixed=[];
+        teams.forEach(function(T,ti){
+          var nw=evB[ti].unc.filter(function(j){return x.after[ti].unc.indexOf(j)<0});
+          var v0=verdict(evB[ti],T.opps.length),v1=verdict(x.after[ti],T.opps.length);
+          if(nw.length||v0!==v1)fixed.push('<li><b>'+esc(T.name)+'</b>'+(v0!==v1?' '+VERD[v0]+'→'+VERD[v1]:'')+(nw.length?' 新たに有利: '+nw.map(function(j){return esc(nm(T.opps[j]))}).join('、'):'')+'</li>');
+        });
+        return '<div class="card'+(n===0?' top':'')+'"><h3><span class="rk">'+(n+1)+'</span>'+esc(nm(p))+'<span class="chips">'+chips(p)+'</span></h3>'+
+          '<div class="facts"><span>改善 <b>'+(x.sc>=0?'+':'')+x.sc.toFixed(1)+'</b></span><span>S <b>'+spdOf(p)+'</b></span>'+(d.tier?'<span>'+esc(d.tier)+'</span>':'')+'</div>'+
+          '<ul>'+(fixed.length?fixed.join(''):'<li>評価はほぼ変わりません</li>')+
+          (x.bon.length?'<li>構築の共通弱点を受けられる: <b>'+x.bon.map(esc).join('・')+'</b></li>':'')+
+          (x.pen.length?'<li>弱点が重なる: <b>'+x.pen.map(esc).join('・')+'</b></li>':'')+'</ul>'+
+          '<button type="button" class="btn primary sm go" data-add="'+esc(p.name)+'">追加</button></div>';}).join('')+'</div>';
+    }
+  }
+  h+='</section>';
+  out.innerHTML=h;
+}
+
+function renderSteps(){
+  var h='',nextDone=false;
+  state.build.forEach(function(p,i){
+    var lab=i<2?'軸'+(i+1):'枠'+(i+1);
+    if(p.t1)h+='<div class="step on"><small>'+lab+'</small><b>'+esc(nm(p))+'</b></div>';
+    else{h+='<div class="step next"><small>'+lab+'</small><b>'+(!nextDone?'次はここ':'—')+'</b></div>';nextDone=true;}
+  });
+  $('#steps').innerHTML=h;
+}
+
+/* ---------- 入力UI ---------- */
+function typeOpts(sel,none){return '<option value="">'+none+'</option>'+TYPES.map(function(t){return '<option'+(t===sel?' selected':'')+'>'+t+'</option>'}).join('');}
+function modeOpts(cur){return Object.keys(SM).map(function(k){return '<option value="'+k+'"'+(k===cur?' selected':'')+'>'+SM[k].label+'</option>'}).join('');}
+function buildSlotHTML(i){
+  var p=state.build[i],id='b-'+i;
+  var tags=TAGS.map(function(t){return '<button type="button" class="tag" data-tag="'+t[0]+'" aria-pressed="'+!!p.tags[t[0]]+'">'+t[1]+'</button>'}).join('');
+  var ex=TYPES.map(function(t){return '<button type="button" class="xt" data-x="'+t+'" aria-pressed="'+(p.extra.indexOf(t)>=0)+'">'+t+'</button>'}).join('');
+  return '<article class="slot'+(p.t1?'':' empty')+'" data-kind="build" data-idx="'+i+'">'+
+    '<div class="slot-top"><span class="idx'+(i<2?' ax':'')+'">'+(i<2?'軸'+(i+1):'枠'+(i+1))+'</span><input type="text" class="f-name" id="'+id+'-name" list="dex" data-f="name" autocomplete="off" placeholder="ポケモン名" aria-label="ポケモン名" value="'+esc(p.name)+'"><span class="chips" data-role="chips"></span></div>'+
+    '<div class="slot-grid">'+
+    '<label for="'+id+'-t1">タイプ1<select id="'+id+'-t1" data-f="t1">'+typeOpts(p.t1,'—')+'</select></label>'+
+    '<label for="'+id+'-t2">タイプ2<select id="'+id+'-t2" data-f="t2">'+typeOpts(p.t2,'なし')+'</select></label>'+
+    '<label for="'+id+'-base">素早さ種族値<input type="number" id="'+id+'-base" data-f="base" min="1" max="255" value="'+esc(p.base)+'"></label>'+
+    '<label for="'+id+'-mode">素早さの想定<select id="'+id+'-mode" data-f="mode">'+modeOpts(p.mode)+'</select></label>'+
+    '<div class="spd">素早さ実数値 <b data-role="spd">—</b></div></div>'+
+    '<div class="tags" role="group" aria-label="補助の役割">'+tags+'</div>'+
+    '<details><summary>追加の技タイプ・実数値を指定</summary><div class="sub" style="margin-bottom:4px">自分のタイプ以外で使う攻撃技のタイプ</div><div class="xts">'+ex+'</div>'+
+    '<label class="sub" for="'+id+'-over" style="display:flex;flex-direction:column;gap:2px;margin-top:6px">素早さ実数値を直接入力(入力すると想定より優先)<input type="number" id="'+id+'-over" data-f="over" min="1" max="999" value="'+esc(p.over)+'"></label></details>'+
+    '<div><button type="button" class="btn sm" data-clear="'+i+'">この枠を空ける</button></div></article>';
+}
+function metaSlotHTML(ti,j){
+  var p=state.meta[ti].mem[j],id='m-'+ti+'-'+j;
+  return '<div class="mini" data-kind="meta" data-team="'+ti+'" data-idx="'+j+'">'+
+    '<div class="slot-top"><input type="text" class="f-name" id="'+id+'-name" list="dex" data-f="name" autocomplete="off" placeholder="ポケモン名" aria-label="相手'+(j+1)+'のポケモン名" value="'+esc(p.name)+'"></div>'+
+    '<div class="slot-top"><span class="chips" data-role="chips"></span><span class="sub">S <b data-role="spd" style="font-family:var(--f-num);color:var(--ink)">—</b></span></div>'+
+    '<details><summary>詳細</summary><div class="slot-grid">'+
+    '<label for="'+id+'-t1">タイプ1<select id="'+id+'-t1" data-f="t1">'+typeOpts(p.t1,'—')+'</select></label>'+
+    '<label for="'+id+'-t2">タイプ2<select id="'+id+'-t2" data-f="t2">'+typeOpts(p.t2,'なし')+'</select></label>'+
+    '<label for="'+id+'-base">素早さ種族値<input type="number" id="'+id+'-base" data-f="base" min="1" max="255" value="'+esc(p.base)+'"></label>'+
+    '<label for="'+id+'-mode">素早さの想定<select id="'+id+'-mode" data-f="mode">'+modeOpts(p.mode)+'</select></label></div>'+
+    '<div class="tags" style="margin-top:6px">'+[['scarf','スカーフ'],['tw','おいかぜ'],['tr','トリックルーム']].map(function(t){return '<button type="button" class="tag" data-tag="'+t[0]+'" aria-pressed="'+!!p.tags[t[0]]+'">'+t[1]+'</button>'}).join('')+'</div></details></div>';
+}
+function renderBuild(){
+  $('#build-slots').innerHTML=state.build.map(function(_,i){return buildSlotHTML(i)}).join('');
+  $$('#build-slots .slot').forEach(updateMeta);
+}
+function renderMeta(){
+  var h='';
+  state.meta.forEach(function(t,ti){
+    h+='<div class="mteam" data-team="'+ti+'"><div class="mhead"><input type="text" id="mt-'+ti+'-name" data-tf="name" value="'+esc(t.name)+'" placeholder="チーム名(例: トリックルーム)" aria-label="チーム名">'+
+      '<label for="mt-'+ti+'-w">重要度<select id="mt-'+ti+'-w" data-tf="w"><option value="1"'+(+t.w===1?' selected':'')+'>★ 低</option><option value="2"'+(+t.w===2?' selected':'')+'>★★ 中</option><option value="3"'+(+t.w===3?' selected':'')+'>★★★ 高</option></select></label>'+
+      '<button type="button" class="btn sm" data-del="'+ti+'">削除</button></div><div class="minis">'+
+      t.mem.map(function(_,j){return metaSlotHTML(ti,j)}).join('')+'</div></div>';
+  });
+  if(!state.meta.length)h='<div class="empty">仮想敵のチームがありません。「チームを追加」から登録してください。</div>';
+  $('#meta-teams').innerHTML=h;
+  $$('#meta-teams .mini').forEach(updateMeta);
+}
+function slotOf(art){return art.dataset.kind==='build'?state.build[+art.dataset.idx]:state.meta[+art.dataset.team].mem[+art.dataset.idx];}
+function updateMeta(art){
+  var p=slotOf(art);
+  $('[data-role=chips]',art).innerHTML=chips(p);
+  var s=spdOf(p);$('[data-role=spd]',art).textContent=s?String(s):'—';
+  if(art.dataset.kind==='build')art.classList.toggle('empty',!p.t1);
+}
+function syncCard(art){
+  var p=slotOf(art);
+  ['t1','t2','base','mode','over'].forEach(function(f){var el=$('[data-f='+f+']',art);if(el)el.value=p[f];});
+  $$('[data-tag]',art).forEach(function(b){b.setAttribute('aria-pressed',String(!!p.tags[b.dataset.tag]))});
+  $$('[data-x]',art).forEach(function(b){b.setAttribute('aria-pressed',String(p.extra.indexOf(b.dataset.x)>=0))});
+  updateMeta(art);
+}
+var timer=null;
+function schedule(){clearTimeout(timer);timer=setTimeout(function(){analyze();save();},80);}
+function touched(){if(state.sample){state.sample=false;$('#sample-note').hidden=true;}}
+
+document.addEventListener('input',function(e){
+  var el=e.target,art=el.closest('[data-kind]');
+  if(art&&el.dataset.f){
+    var f=el.dataset.f,p=slotOf(art);
+    if(f==='name'||f==='base'||f==='over'){
+      p[f]=el.value;touched();
+      if(f==='name'&&DB[el.value]){fill(p);syncCard(art);}else updateMeta(art);
+      schedule();
+    }
+    return;
+  }
+  var mt=el.closest('.mteam');
+  if(mt&&el.dataset.tf==='name'){state.meta[+mt.dataset.team].name=el.value;touched();schedule();}
+});
+document.addEventListener('change',function(e){
+  var el=e.target,art=el.closest('[data-kind]');
+  if(art&&el.dataset.f){
+    var f=el.dataset.f;
+    if(f==='t1'||f==='t2'||f==='mode'){var p=slotOf(art);p[f]=el.value;touched();updateMeta(art);schedule();}
+    return;
+  }
+  var mt=el.closest('.mteam');
+  if(mt&&el.dataset.tf==='w'){state.meta[+mt.dataset.team].w=+el.value;touched();schedule();return;}
+  if(el.dataset.opt){
+    var k=el.dataset.opt;
+    if(k==='spd'){state.opt.speedFull=el.checked;SPD_FULL=el.checked;}else if(k==='mega')state.opt.mega=el.checked;else if(k==='cmode')state.opt.cmode=el.value;else if(k==='focus')state.opt.focus=+el.value;
+    analyze();save();
+  }
+});
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  var art=b.closest('[data-kind]');
+  if(art&&(b.dataset.tag||b.dataset.x)){
+    var p=slotOf(art);
+    if(b.dataset.tag){p.tags[b.dataset.tag]=!p.tags[b.dataset.tag];b.setAttribute('aria-pressed',String(!!p.tags[b.dataset.tag]));}
+    else{var k=p.extra.indexOf(b.dataset.x);if(k>=0)p.extra.splice(k,1);else p.extra.push(b.dataset.x);b.setAttribute('aria-pressed',String(k<0));}
+    touched();updateMeta(art);schedule();return;
+  }
+  if(b.dataset.clear!==undefined){state.build[+b.dataset.clear]=newSlot();touched();renderBuild();analyze();save();return;}
+  if(b.dataset.del!==undefined){state.meta.splice(+b.dataset.del,1);state.opt.focus=-1;touched();renderMeta();analyze();save();return;}
+  if(b.dataset.focus!==undefined){var f=+b.dataset.focus;state.opt.focus=state.opt.focus===f?-1:f;analyze();save();return;}
+  if(b.dataset.add){
+    b.dataset.add.split('|').forEach(function(n){
+      var i=state.build.findIndex(function(p){return !p.t1});
+      if(i>=0)state.build[i]=mk(n,state.opt.cmode);
+    });
+    touched();renderBuild();analyze();save();return;
+  }
+});
+$('#b-clear-build').addEventListener('click',function(){state.build=range(6).map(newSlot);touched();renderBuild();analyze();save();});
+$('#b-add-team').addEventListener('click',function(){state.meta.push(mkTeam('新しいチーム',2,[]));touched();renderMeta();analyze();save();var t=$$('.mteam');if(t.length)$('input',t[t.length-1]).focus();});
+$('#b-export').addEventListener('click',function(){$('#io').value=JSON.stringify({meta:state.meta,build:state.build});$('#io-msg').textContent='書き出しました。全体を選んで、コピーして保存してください。';});
+$('#b-import').addEventListener('click',function(){
+  try{
+    var d=JSON.parse($('#io').value);
+    if(!d||!Array.isArray(d.meta)||!Array.isArray(d.build)||d.build.length!==6)throw new Error('形式が違います');
+    var norm=function(p){var q=newSlot();Object.keys(q).forEach(function(k){if(p&&p[k]!==undefined)q[k]=p[k]});if(!q.tags||typeof q.tags!=='object')q.tags={};if(!Array.isArray(q.extra))q.extra=[];return q;};
+    state.meta=d.meta.map(function(t){var mem=(t.mem||[]).slice(0,6).map(norm);while(mem.length<6)mem.push(newSlot());return {name:String(t.name||''),w:+t.w||2,mem:mem};});
+    state.build=d.build.map(norm);state.opt.focus=-1;state.sample=false;$('#sample-note').hidden=true;
+    renderMeta();renderBuild();analyze();save();$('#io-msg').textContent='読み込みました。';
+  }catch(err){$('#io-msg').textContent='読み込めませんでした: '+err.message;}
+});
+
+/* ---------- タブ ---------- */
+var VIEWS=['build','meta'];
+function showView(){
+  var h=location.hash.slice(1);if(VIEWS.indexOf(h)<0)h='build';
+  VIEWS.forEach(function(v){$('#v-'+v).classList.toggle('on',v===h);});
+  $$('.tabs a').forEach(function(a){if(a.dataset.v===h)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+}
+window.addEventListener('hashchange',showView);
+
+$('#sample-note').hidden=!state.sample;
+renderBuild();renderMeta();analyze();showView();
+})();
+</script>
